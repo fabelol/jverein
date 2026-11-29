@@ -24,14 +24,16 @@ import org.eclipse.swt.widgets.Listener;
 
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.dialogs.AbstractDialog;
+import de.willuhn.jameica.gui.input.CheckboxInput;
 import de.willuhn.jameica.gui.input.SelectInput;
 import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.jameica.gui.util.LabelGroup;
 import de.willuhn.jameica.system.OperationCanceledException;
+import de.willuhn.jameica.system.Settings;
 
 /**
- * Ein Dialog, ueber den man die Personenart eines neuen Mitglieds auswählen
- * kann.
+ * Ein Dialog, ueber den man die Sortierung und optionale Spalten des
+ * Buchungsjournals auswählen kann.
  */
 public class BuchungsjournalSortDialog extends AbstractDialog<String>
 {
@@ -68,11 +70,20 @@ public class BuchungsjournalSortDialog extends AbstractDialog<String>
 
   private SelectInput sortierung = null;
 
+  private CheckboxInput belegAnzeigen = null;
+
+  private boolean beleg = false;
+
   private boolean closed = true;
+
+  private Settings settings;
 
   public BuchungsjournalSortDialog(int position)
   {
     super(position);
+    settings = new Settings(this.getClass());
+    settings.setStoreWhenRead(true);
+    beleg = settings.getBoolean("beleganzeigen", false);
 
     setTitle("Buchungsjournal-Sortierung");
     setSize(300, SWT.DEFAULT);
@@ -83,12 +94,15 @@ public class BuchungsjournalSortDialog extends AbstractDialog<String>
   {
     LabelGroup options = new LabelGroup(parent, "Ihre Auswahl");
     options.addInput(this.getSortierung());
+    options.addInput(this.getBelegAnzeigen());
     ButtonArea b = new ButtonArea();
     b.addButton("Weiter", new Action()
     {
       @Override
       public void handleAction(Object context)
       {
+        beleg = (Boolean) getBelegAnzeigen().getValue();
+        settings.setAttribute("beleganzeigen", beleg);
         closed = false;
         close();
       }
@@ -133,6 +147,25 @@ public class BuchungsjournalSortDialog extends AbstractDialog<String>
       }
     });
     return this.sortierung;
+  }
+
+  private CheckboxInput getBelegAnzeigen()
+  {
+    if (this.belegAnzeigen != null)
+    {
+      return this.belegAnzeigen;
+    }
+    this.belegAnzeigen = new CheckboxInput(beleg);
+    this.belegAnzeigen.setName("Spalte Beleg anzeigen");
+    return this.belegAnzeigen;
+  }
+
+  /**
+   * Liefert, ob die Spalte mit den Belegnummern ausgegeben werden soll.
+   */
+  public boolean isBelegAnzeigen()
+  {
+    return beleg;
   }
 
   public boolean getClosed()
