@@ -54,6 +54,8 @@ public class BuchungsjournalExportPDF implements Exporter
 
   private ExportLayoutParam params;
 
+  private boolean beleg;
+
   @Override
   public String getName()
   {
@@ -154,6 +156,7 @@ public class BuchungsjournalExportPDF implements Exporter
     {
       query.setOrdername(sort);
     }
+    beleg = djs.isBelegAnzeigen();
 
     FileOutputStream fos = new FileOutputStream(file);
     Reporter reporter = new Reporter(fos, params);
@@ -183,6 +186,11 @@ public class BuchungsjournalExportPDF implements Exporter
       else
       {
         reporter.addColumn("", Element.ALIGN_LEFT);
+      }
+      if (beleg)
+      {
+        reporter.addColumn((String) b.getAttribute("belegnummern"),
+            Element.ALIGN_LEFT, params.getFontNormal());
       }
       reporter.addColumn(b.getName(), Element.ALIGN_LEFT,
           params.getFontNormal());
@@ -249,17 +257,16 @@ public class BuchungsjournalExportPDF implements Exporter
       }
     }
 
-    if ((Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG))
-    {
-      reporter.addColumn(" ", Element.ALIGN_LEFT, 9);
-    }
-    else
-    {
-      reporter.addColumn(" ", Element.ALIGN_LEFT, 8);
-    }
+    // Spalten bis einschließlich Buchungsart (vor der Betragsspalte)
+    int spaltenVorBetrag = beleg ? 8 : 7;
+    boolean steuer = (Boolean) Einstellungen
+        .getEinstellung(Property.STEUERINBUCHUNG);
+    reporter.addColumn(" ", Element.ALIGN_LEFT,
+        spaltenVorBetrag + (steuer ? 2 : 1));
 
     reporter.addColumn("Summe Einnahmen", Element.ALIGN_LEFT,
-        params.getColorTable(), true, params.getFontFett(), 7);
+        params.getColorTable(), true, params.getFontFett(),
+        spaltenVorBetrag);
     reporter.addColumn(einnahmen, params.getColorTable(), params.getFontFett(),
         params.getNegativRot());
     if ((Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG))
@@ -268,7 +275,8 @@ public class BuchungsjournalExportPDF implements Exporter
     }
 
     reporter.addColumn("Summe Ausgaben", Element.ALIGN_LEFT,
-        params.getColorTable(), true, params.getFontFett(), 7);
+        params.getColorTable(), true, params.getFontFett(),
+        spaltenVorBetrag);
     reporter.addColumn(ausgaben, params.getColorTable(), params.getFontFett(),
         params.getNegativRot());
     if ((Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG))
@@ -277,7 +285,8 @@ public class BuchungsjournalExportPDF implements Exporter
     }
 
     reporter.addColumn("Summe Umbuchungen", Element.ALIGN_LEFT,
-        params.getColorTable(), true, params.getFontFett(), 7);
+        params.getColorTable(), true, params.getFontFett(),
+        spaltenVorBetrag);
     reporter.addColumn(umbuchungen, params.getColorTable(),
         params.getFontFett(), params.getNegativRot());
     if ((Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG))
@@ -286,7 +295,8 @@ public class BuchungsjournalExportPDF implements Exporter
     }
 
     reporter.addColumn("Summe nicht zugeordnet", Element.ALIGN_LEFT,
-        params.getColorTable(), true, params.getFontItalic(), 7);
+        params.getColorTable(), true, params.getFontItalic(),
+        spaltenVorBetrag);
     reporter.addColumn(nichtzugeordnet, params.getColorTable(),
         params.getFontItalic(), params.getNegativRot());
     if ((Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG))
@@ -308,12 +318,18 @@ public class BuchungsjournalExportPDF implements Exporter
   {
     reporter.addHeaderColumn("Nr", Element.ALIGN_RIGHT, 20,
         params.getColorHeader(), params.getFontHeader());
-    reporter.addHeaderColumn("Datum", Element.ALIGN_CENTER, 45,
+    // Bei zusätzlicher Beleg-Spalte werden Datum, Konto und Betrag schmaler
+    reporter.addHeaderColumn("Datum", Element.ALIGN_CENTER, beleg ? 38 : 45,
         params.getColorHeader(), params.getFontHeader());
-    reporter.addHeaderColumn("Konto", Element.ALIGN_CENTER, 40,
+    reporter.addHeaderColumn("Konto", Element.ALIGN_CENTER, beleg ? 30 : 40,
         params.getColorHeader(), params.getFontHeader());
     reporter.addHeaderColumn("Auszug", Element.ALIGN_CENTER, 20,
         params.getColorHeader(), params.getFontHeader());
+    if (beleg)
+    {
+      reporter.addHeaderColumn("Beleg", Element.ALIGN_CENTER, 35,
+          params.getColorHeader(), params.getFontHeader());
+    }
     reporter.addHeaderColumn("Name", Element.ALIGN_CENTER, 90,
         params.getColorHeader(), params.getFontHeader());
     reporter.addHeaderColumn("Zahlungsgrund", Element.ALIGN_CENTER, 100,
@@ -321,7 +337,7 @@ public class BuchungsjournalExportPDF implements Exporter
     reporter.addHeaderColumn("Buchungsklasse Nummer:\nBuchungsart",
         Element.ALIGN_CENTER, 70, params.getColorHeader(),
         params.getFontHeader());
-    reporter.addHeaderColumn("Betrag", Element.ALIGN_CENTER, 50,
+    reporter.addHeaderColumn("Betrag", Element.ALIGN_CENTER, beleg ? 45 : 50,
         params.getColorHeader(), params.getFontHeader());
     if ((Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG))
     {
