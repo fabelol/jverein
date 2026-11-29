@@ -21,6 +21,7 @@ import java.rmi.RemoteException;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.action.GutschriftAction;
 import de.jost_net.JVerein.gui.action.MitgliedDetailAction;
+import de.jost_net.JVerein.gui.action.RechnungForceDeleteAction;
 import de.jost_net.JVerein.gui.action.RechnungReferenzAnzeigenAction;
 import de.jost_net.JVerein.gui.action.StartViewAction;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
@@ -49,6 +50,7 @@ public class RechnungMenu extends ContextMenu
     addItem(new CheckedSingleContextMenuItem("Bearbeiten",
         new EditAction(RechnungDetailView.class, table), "text-x-generic.png"));
     addItem(new DeleteMenueItem());
+    addItem(new VersendetLoeschenMenuItem());
     addItem(ContextMenuItem.SEPARATOR);
     addItem(new CheckedSingleContextMenuItem("Mitglied anzeigen",
         new MitgliedDetailAction(), "user-friends.png"));
@@ -62,6 +64,42 @@ public class RechnungMenu extends ContextMenu
     addItem(new CheckedContextMenuItem("Mahnung Druck und Mail",
         new StartViewAction(MahnungMailView.class, true),
         "document-print.png"));
+  }
+
+  /**
+   * Löschen erzwingen, auch wenn die Rechnung bereits versendet wurde. Nur
+   * aktiv, wenn mindestens eine ausgewählte Rechnung versendet wurde.
+   */
+  private static class VersendetLoeschenMenuItem extends CheckedContextMenuItem
+  {
+    private VersendetLoeschenMenuItem()
+    {
+      super("Löschen erzwingen", new RechnungForceDeleteAction(),
+          "user-trash-full.png");
+    }
+
+    @Override
+    public boolean isEnabledFor(Object o)
+    {
+      Object[] objekte = o instanceof Object[] ? (Object[]) o
+          : new Object[] { o };
+      try
+      {
+        for (Object obj : objekte)
+        {
+          if (obj instanceof Rechnung
+              && ((Rechnung) obj).getVersanddatum() != null)
+          {
+            return super.isEnabledFor(o);
+          }
+        }
+      }
+      catch (RemoteException e)
+      {
+        Logger.error("Fehler", e);
+      }
+      return false;
+    }
   }
 
   private static class RechnungAnzeigenMenuItem
